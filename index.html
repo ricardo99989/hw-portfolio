@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原理图设计 · 选型与 BOM · 硬件代码审查 | 接单作品集</title>
+<meta name="description" content="立创 EDA Pro 工程交付、立创商城现货 BOM、ERC 与网表校验、STM32 固件审查。可复现的三个样例工程，指标公开可查。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="原理图设计 · 选型与 BOM · 硬件代码审查">
+<meta property="og:description" content="立创 EDA Pro 工程交付，ERC 0/0，BOM 含上料费，三个可复现样例。">
+<meta property="og:image" content="assets/power1.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --bg:#080b11; --panel:#0e1420; --panel2:#131b29; --line:#1e2a3d;
+    --text:#e6edf6; --muted:#8496ad; --dim:#5b6b80;
+    --accent:#4da3ff; --accent2:#7ee0c0; --warm:#ffb454; --bad:#ff6b6b;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 var(--sans);
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(900px 500px at 15% -10%,rgba(77,163,255,.13),transparent 60%),
+                     radial-gradient(700px 400px at 100% 10%,rgba(126,224,192,.07),transparent 60%);
+    background-repeat:no-repeat}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  section{padding:72px 0;border-top:1px solid var(--line)}
+  section:first-of-type{border-top:none}
+
+  /* hero */
+  .hero{padding:84px 0 64px}
+  .eyebrow{display:inline-flex;align-items:center;gap:9px;font:600 12px/1 var(--mono);
+    letter-spacing:.16em;text-transform:uppercase;color:var(--accent2);
+    border:1px solid rgba(126,224,192,.28);background:rgba(126,224,192,.06);
+    padding:8px 12px;border-radius:999px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 10px var(--accent2)}
+  h1{font-size:clamp(34px,5.2vw,56px);line-height:1.12;letter-spacing:-1.5px;margin:24px 0 0;font-weight:750}
+  h1 .hl{background:linear-gradient(100deg,#4da3ff,#7ee0c0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{margin:20px 0 0;max-width:660px;color:var(--muted);font-size:17.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+  .chip{font:500 13px/1 var(--mono);color:var(--muted);border:1px solid var(--line);
+    background:var(--panel);padding:9px 13px;border-radius:8px}
+  .chip b{color:var(--text);font-weight:650}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+  .btn{display:inline-block;padding:13px 22px;border-radius:10px;font-weight:650;font-size:15px;
+    border:1px solid transparent;transition:.16s}
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-primary{background:linear-gradient(100deg,#2f8bff,#4da3ff);color:#04101f;box-shadow:0 8px 26px rgba(77,163,255,.22)}
+  .btn-ghost{border-color:var(--line);color:var(--text);background:var(--panel)}
+  .btn-ghost:hover{border-color:#33507a}
+
+  h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.6px;margin:0 0 10px;font-weight:720}
+  .sub{color:var(--muted);margin:0 0 38px;max-width:680px}
+
+  /* service cards */
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .card{background:linear-gradient(180deg,var(--panel),#0b111b);border:1px solid var(--line);
+    border-radius:14px;padding:24px;position:relative;overflow:hidden}
+  .card:before{content:"";position:absolute;inset:0 0 auto 0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(77,163,255,.45),transparent)}
+  .card h3{margin:0 0 8px;font-size:17px;font-weight:680;letter-spacing:-.2px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.72}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .tag{font:500 11.5px/1 var(--mono);color:var(--dim);border:1px solid var(--line);
+    padding:6px 9px;border-radius:6px}
+  .price{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line);
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .price .v{font:700 19px/1 var(--mono);color:var(--warm);letter-spacing:-.5px}
+  .price .k{font-size:12px;color:var(--dim)}
+
+  /* case */
+  .case{background:linear-gradient(180deg,#0d1420,#0a0f18);border:1px solid var(--line);
+    border-radius:16px;overflow:hidden;margin-bottom:20px}
+  .case-top{display:grid;grid-template-columns:1.05fr .95fr;gap:0}
+  .case-img{background:#f7f9fc;display:flex;align-items:center;justify-content:center;padding:18px;min-height:280px;position:relative}
+  .case-img .zoom{position:absolute;right:12px;bottom:10px;font:600 11px/1 var(--mono);color:#4a5b70;background:rgba(255,255,255,.85);border:1px solid #d6dfea;padding:6px 9px;border-radius:6px;opacity:0;transition:.18s}
+  .case-img:hover .zoom{opacity:1}
+  .case-img img{max-width:100%;max-height:360px;display:block}
+  .case-body{padding:28px 30px}
+  .case-kicker{font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+  .case-body h3{margin:0 0 10px;font-size:21px;letter-spacing:-.4px}
+  .case-body p{margin:0 0 16px;color:var(--muted);font-size:14.5px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font-size:13.5px;margin:0}
+  .kv dt{color:var(--dim);font-family:var(--mono);font-size:12.5px}
+  .kv dd{margin:0;color:var(--text);font-family:var(--mono);font-size:12.5px;text-align:right}
+  .ok{color:var(--accent2)}
+
+  /* process */
+  .steps{display:grid;gap:0;counter-reset:s}
+  .step{display:grid;grid-template-columns:56px 1fr;gap:20px;padding:22px 0;border-bottom:1px solid var(--line)}
+  .step:last-child{border-bottom:none}
+  .step .n{font:700 13px/44px var(--mono);color:var(--accent);text-align:center;
+    width:44px;height:44px;border:1px solid #25426a;border-radius:12px;background:rgba(77,163,255,.06)}
+  .step h4{margin:0 0 4px;font-size:16px}
+  .step p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* boundary */
+  .warn{border-color:#3a2a1a;background:linear-gradient(180deg,#15100a,#0d0a06)}
+  .warn:before{background:linear-gradient(90deg,transparent,rgba(255,180,84,.5),transparent)}
+  .warn h3{color:var(--warm)}
+  .no{color:var(--bad);font-weight:600}
+
+  /* contact */
+  .contact{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:start}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
+  .box h4{margin:0 0 10px;font-size:16px}
+  .box p{color:var(--muted);font-size:14.5px;margin:0 0 14px}
+  code{font-family:var(--mono);font-size:.92em;background:#0a1018;border:1px solid var(--line);
+    padding:1px 6px;border-radius:5px;color:#bcd3ee}
+
+  footer{padding:44px 0 70px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+  footer .en{max-width:640px;margin:0 0 18px;line-height:1.8;color:var(--muted)}
+
+  @media (max-width:820px){
+    .g2,.g3,.case-top,.contact{grid-template-columns:1fr}
+    section{padding:56px 0}
+    .hero{padding:56px 0 40px}
+    .case-img img{max-height:300px}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow"><span class="dot"></span>接单中 · 原理图 / 选型 / 代码审查</span>
+    <h1>把需求写成一份<br><span class="hl">能过 ERC 的原理图</span></h1>
+    <p class="lede">
+      立创 EDA Pro 工程交付，立创商城现货 BOM，ERC / 网表 / 引脚一致性三重校验。
+      所有样例的构建指标都是机器生成、可复现的——不是画给你看的截图。
+    </p>
+    <div class="chips">
+      <span class="chip"><b>3</b> 个公开样例工程</span>
+      <span class="chip"><b>100</b>/100 图面评分</span>
+      <span class="chip"><b>0</b> ERC 错误 · <b>0</b> 警告</span>
+      <span class="chip"><b>¥0.00</b> 隐藏费用 · BOM 含上料费</span>
+    </div>
+    <div class="cta">
+      <a class="btn btn-primary" href="#contact">先说需求，24 小时内给报价</a>
+      <a class="btn btn-ghost" href="#cases">看三个可验证样例</a>
+    </div>
+  </header>
+
+  <section id="services">
+    <h2>能交付什么</h2>
+    <p class="sub">四类活，都有可核对的交付物。价格是参考区间，按复杂度与交期浮动。</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>原理图设计 · 立创 EDA Pro</h3>
+        <p>按功能块拆分、网络命名规范、去耦与保护齐全。交付 <code>.eprj3</code> 工程 + 分页 PNG/SVG 预览 + 构建报告，开箱可编辑。</p>
+        <div class="meta"><span class="tag">.eprj3</span><span class="tag">ERC 0/0</span><span class="tag">BOM 联动</span></div>
+        <div class="price"><span class="v">¥300–1500</span><span class="k">按页数 / 3–7 天</span></div>
+      </div>
+      <div class="card">
+        <h3>选型与 BOM</h3>
+        <p>立创商城实时价格、库存与替代料，标注基础库/扩展库与上料费，输出 CSV + Markdown 双版本，直接喂给下单页。</p>
+        <div class="meta"><span class="tag">LCSC 料号</span><span class="tag">替代料</span><span class="tag">成本核算</span></div>
+        <div class="price"><span class="v">¥100–400</span><span class="k">按料数 / 1–2 天</span></div>
+      </div>
+      <div class="card">
+        <h3>设计审查</h3>
+        <p>针对已有工程做 ERC、网表一致性、未连接引脚、去耦缺失、极性反接、上电时序的逐条核查，输出可执行的修改清单而不是泛泛而谈。</p>
+        <div class="meta"><span class="tag">ERC</span><span class="tag">Netlist diff</span><span class="tag">修改清单</span></div>
+        <div class="price"><span class="v">¥200–600</span><span class="k">按规模 / 2–4 天</span></div>
+      </div>
+      <div class="card">
+        <h3>嵌入式固件审查 · STM32 / C</h3>
+        <p>控制链、状态机、定点换算、通信协议逐行核对，给出"能不能达标 + 差多少 + 改哪里"的定量结论，附回滚命令。</p>
+        <div class="meta"><span class="tag">Keil5</span><span class="tag">PID / 状态机</span><span class="tag">协议鲁棒性</span></div>
+        <div class="price"><span class="v">¥400–1200</span><span class="k">按文件数 / 3–6 天</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cases">
+    <h2>三个可验证样例</h2>
+    <p class="sub">每个工程都由同一套确定性流水线生成，指标取自 <code>build-report.json</code>，可点开原图核对。</p>
+
+    <div class="case">
+      <div class="case-top">
+        <a class="case-img" href="assets/power1.png" target="_blank" rel="noopener" title="点击查看原图"><img src="assets/power1.png" alt="电源树原理图：输入保护与 5V 母线"><span class="zoom">点击看原图</span></a>
+        <div class="case-body">
+          <div class="case-kicker">Case 01 · 电源树</div>
+          <h3>5V → 3V3 / 1V8 双路电源</h3>
+          <p>输入反接保护（SS34 + SMAJ6.5A）、5V 母线、两级 LDO。四个功能块，跨页端口命名统一。</p>
+          <dl class="kv">
+            <dt>功能块 / 器件</dt><dd>4 块 / 13 件</dd>
+            <dt>连线 / 端口</dt><dd>32 段 / 4 个</dd>
+            <dt>图面评分</dt><dd class="ok">100 / 100</dd>
+            <dt>ERC</dt><dd class="ok">0 错误 · 0 警告</dd>
+            <dt>BOM 成本</dt><dd>¥80.27（含 ¥80 上料费）</dd>
+            <dt>生成耗时</dt><dd>77 ms</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-top">
+        <a class="case-img" href="assets/rs485.png" target="_blank" rel="noopener" title="点击查看原图"><img src="assets/rs485.png" alt="RS485 收发器原理图"><span class="zoom">点击看原图</span></a>
+        <div class="case-body">
+          <div class="case-kicker">Case 02 · 通信接口</div>
+          <h3>RS485 隔离前级 + TVS 保护</h3>
+          <p>MAX485 收发、DE 下拉、120Ω 终端、A/B 双路 TVS 与总线端子。逻辑侧与总线侧端口分开布线，16 个端口全部连通。</p>
+          <dl class="kv">
+            <dt>功能块 / 器件</dt><dd>4 块 / 8 件</dd>
+            <dt>连线 / 端口</dt><dd>25 段 / 16 个</dd>
+            <dt>图面评分</dt><dd class="ok">100 / 100</dd>
+            <dt>ERC</dt><dd class="ok">0 错误 · 0 警告</dd>
+            <dt>BOM 成本</dt><dd>¥80.39（含 ¥80 上料费）</dd>
+            <dt>网表一致性</dt><dd class="ok">match</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-top">
+        <a class="case-img" href="assets/ldo.png" target="_blank" rel="noopener" title="点击查看原图"><img src="assets/ldo.png" alt="3.3V LDO 原理图"><span class="zoom">点击看原图</span></a>
+        <div class="case-body">
+          <div class="case-kicker">Case 03 · 最小可用</div>
+          <h3>3V3 / 300mA LDO 模块</h3>
+          <p>最小闭环样例：4 个器件、11 段连线、2 个端口，含输入输出滤波与去耦检查。适合作为模块嵌入更大工程。</p>
+          <dl class="kv">
+            <dt>功能块 / 器件</dt><dd>2 块 / 4 件</dd>
+            <dt>连线 / 端口</dt><dd>11 段 / 2 个</dd>
+            <dt>图面评分</dt><dd class="ok">100 / 100</dd>
+            <dt>ERC</dt><dd class="ok">0 错误 · 0 警告</dd>
+            <dt>BOM 成本</dt><dd>¥20.08（含 ¥20 上料费）</dd>
+            <dt>生成耗时</dt><dd>41 ms</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="firmware">
+    <h2>固件审查样例</h2>
+    <p class="sub">一份 61 条目、24 个 C 源码的竞赛交付包，四项目标逐条定量判定。</p>
+    <div class="card">
+      <h3>自平衡小车 · 控制链与状态机审查</h3>
+      <p>
+        不是"看起来没问题"，而是把每一条要求折算成数字：理论圈时 21.1 s 对 18–22 s 窗口只剩 0.9 s 余量；
+        停车后速度环积分残量导致前爬 10–16 cm，正好吃掉 ±10 cm 容差；避障横向让量 3.5–6 cm 而绕瓶需要约 10 cm。
+        结论落到 6 条 P0、4 条 P1，每条附文件行号、修改方案与回滚命令。
+      </p>
+      <div class="meta">
+        <span class="tag">61 条目</span><span class="tag">24 个 .c/.h</span>
+        <span class="tag">6 × P0</span><span class="tag">4 × P1</span><span class="tag">静态配平 0 问题</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="process">
+    <h2>怎么合作</h2>
+    <p class="sub">五步，每一步都有可验收的中间物，不用等到最后才发现方向错了。</p>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><div><h4>需求对齐</h4><p>给我输入输出、供电、接口、尺寸约束和验收标准。信息不全我会先列缺口清单，不猜。</p></div></div>
+      <div class="step"><div class="n">02</div><div><h4>报价与排期</h4><p>24 小时内回一份含工作范围、交付物、里程碑、总价的确认单，双方确认后开工。</p></div></div>
+      <div class="step"><div class="n">03</div><div><h4>中期交付</h4><p>先给分页预览与 BOM 初稿，你确认功能块划分和器件选型，再往下做。</p></div></div>
+      <div class="step"><div class="n">04</div><div><h4>验收</h4><p>交付 <code>.eprj3</code> 工程、预览图、BOM、构建报告。指标不达标就改到达标，不额外收费。</p></div></div>
+      <div class="step"><div class="n">05</div><div><h4>售后</h4><p>验收后 7 天内免费修 bug；超出范围的新需求单独报价。</p></div></div>
+    </div>
+  </section>
+
+  <section id="scope">
+    <h2>能力边界（先说清楚）</h2>
+    <p class="sub">把做不到的事写在前面，比事后解释便宜。</p>
+    <div class="grid g2">
+      <div class="card warn">
+        <h3>目前不接</h3>
+        <p>
+          <span class="no">PCB 布局布线</span>——现有流水线只产出原理图，PCB 部分为空。<br>
+          <span class="no">高速 / 射频 / 电源完整性仿真</span>——没有相应工具链与实测条件。<br>
+          <span class="no">量产 DFM 签核与贴片代工</span>——不承担工厂端责任。<br>
+          <span class="no">需要上车 / 上电实测才能定论的性能承诺</span>——只能给静态分析结论。
+        </p>
+      </div>
+      <div class="card">
+        <h3>交付物清单</h3>
+        <p>
+          <code>*.eprj3</code> 立创 EDA Pro 工程（可编辑）<br>
+          <code>preview/*.png | *.svg</code> 分页图面<br>
+          <code>BOM.csv / BOM.md</code> 含 LCSC 料号与单价<br>
+          <code>build-report.json</code> 构建、ERC、网表、评分原始数据<br>
+          <code>README.md</code> 功能说明与复现命令
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <h2>下单 / 询价</h2>
+    <p class="sub">直接说需求和预算，不用客套。信息越具体，报价越准。</p>
+    <div class="contact">
+      <div class="box">
+        <h4>发我这几项，就能报价</h4>
+        <p>
+          ① 要做什么（功能块 / 接口 / 供电）<br>
+          ② 有没有现成工程或参考图<br>
+          ③ 交期与预算区间<br>
+          ④ 验收标准（ERC？BOM 上限？尺寸？）
+        </p>
+        <p style="margin-bottom:0">GitHub 私信或开 Issue：<a href="https://github.com/ricardo99989">github.com/ricardo99989</a></p>
+      </div>
+      <div class="box">
+        <h4>付款与交付</h4>
+        <p>
+          小额单（≤¥500）先付 50% 定金，验收后付尾款。<br>
+          大额单按里程碑分 3 期。<br>
+          交付走网盘或 GitHub 私有仓库，源码与工程文件归你。
+        </p>
+        <p style="margin-bottom:0;color:var(--dim);font-size:13px">不接：抄板、破解、规避认证、任何需要侵犯他人知识产权的活。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p class="en">
+      <b>English summary.</b> I design schematics in EasyEDA Pro and deliver editable <code>.eprj3</code>
+      projects with LCSC-sourced BOMs, ERC-clean netlists and machine-generated build reports.
+      Three public reference designs (power tree, RS485 front-end, 3V3 LDO) are available on request.
+      I also review STM32/C firmware with quantitative pass/fail analysis. PCB layout and RF/high-speed
+      simulation are out of scope. Contact via GitHub.
+    </p>
+    <div>原理图 · 选型 · 审查 &nbsp;|&nbsp; 指标来自 <code>build-report.json</code>，可复现 &nbsp;|&nbsp; 2026-12</div>
+  </footer>
+</div>
+
+</body>
+</html>
